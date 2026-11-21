@@ -26,6 +26,14 @@ class DashboardController extends Controller
         }
 
         $regionWide = IaAccess::regionWide($me);
+        $scopeLabel = $regionWide ? __('All offices') : (\App\Models\Office::find($me->office_id)?->code ?? __('Your office'));
+
+        // First request: only the page frame with a skeleton. The numbers come with a second request (?partial=1),
+        // so the page appears at once and the queries run while the skeleton is shown.
+        if (! $request->boolean('partial')) {
+            return view('dashboard', ['canSeeIa' => true, 'scopeLabel' => $scopeLabel]);
+        }
+
         $has = fn (string $col) => "SUM(CASE WHEN {$col} IS NOT NULL AND {$col} <> '' THEN 1 ELSE 0 END)";
 
         // --- headline numbers
@@ -82,10 +90,8 @@ class DashboardController extends Controller
             ->when(! $regionWide, fn ($q) => $q->where('office_id', $me->office_id))
             ->latest('id')->limit(8)->get();
 
-        return view('dashboard', [
-            'canSeeIa' => true,
+        return view('dashboard-content', [
             'regionWide' => $regionWide,
-            'scopeLabel' => $regionWide ? __('All offices') : (\App\Models\Office::find($me->office_id)?->code ?? __('Your office')),
             'totals' => $totals,
             'byProvince' => $byProvince,
             'byOffice' => $byOffice,

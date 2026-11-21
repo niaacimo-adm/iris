@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\IaLipaEntry;
+use App\Models\IaLipaPeriod;
 use App\Models\IaProfile;
 use App\Support\IaLipaRules;
 use App\Support\IaProfileAudit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -39,6 +41,7 @@ class IaLipaController extends Controller
     {
         $this->requirePermission('ia.view');
         $canEdit = $this->canWrite($request, $iaProfile);
+        $closed = IaLipaPeriod::closedKeys($iaProfile->id);
 
         $rows = $iaProfile->lipaEntries()
             ->when($request->filled('year'), fn ($q) => $q->where('crop_year', (int) $request->query('year')))
@@ -70,7 +73,9 @@ class IaLipaController extends Controller
                 'crop_insurance' => $e->crop_insurance,
                 'remarks' => $e->remarks,
                 'source' => $e->source,
-                'can_edit' => $canEdit,
+                'locked' => in_array($e->crop_year.$e->season, $closed, true),
+                'carried' => str_starts_with((string) $e->imported_from, 'Carried over'),
+                'can_edit' => $canEdit && ! in_array($e->crop_year.$e->season, $closed, true),
                 'update_url' => route('ia-profiles.lipa.update', [$iaProfile, $e]),
                 'delete_url' => route('ia-profiles.lipa.destroy', [$iaProfile, $e]),
             ])
@@ -84,6 +89,7 @@ class IaLipaController extends Controller
         $this->requirePermission('ia.edit');
 
         $data = IaLipaRules::validate($request->all(), $iaProfile);
+        $this->ensureOpen($iaProfile, (int) $data['crop_year'], (string) $data['season']);
 
         $entry = new IaLipaEntry($data);
         $entry->forceFill([
@@ -103,6 +109,9 @@ class IaLipaController extends Controller
         $this->ensureBelongs($iaProfile, $entry);
 
         $data = IaLipaRules::validate($request->all(), $iaProfile, $entry);
+        // Neither the period the record is in now, nor the one it would move to, may be archived.
+        $this->ensureOpen($iaProfile, (int) $entry->crop_year, (string) $entry->season);
+        $this->ensureOpen($iaProfile, (int) $data['crop_year'], (string) $data['season']);
 
         $entry->fill($data);
         $changes = IaProfileAudit::lipaChanges($entry);
@@ -122,6 +131,7 @@ class IaLipaController extends Controller
     {
         $this->requirePermission('ia.edit');
         $this->ensureBelongs($iaProfile, $entry);
+        $this->ensureOpen($iaProfile, (int) $entry->crop_year, (string) $entry->season);
 
         $entry->delete();
         IaProfileAudit::lipaDeleted($iaProfile, $entry);
@@ -134,6 +144,18 @@ class IaLipaController extends Controller
     private function canWrite(Request $request, IaProfile $profile): bool
     {
         return $request->user()->hasPermission('ia.edit') && ! $profile->trashed();
+    }
+
+    /** An archived period is read-only. */
+    private function ensureOpen(IaProfile $profile, int $year, string $season): void
+    {
+        if (IaLipaPeriod::isClosed($profile->id, $year, $season)) {
+            throw ValidationException::withMessages([
+                'crop_year' => __('CY :y :s is archived, so its LIPA records cannot be changed. Ask Super Admin or Regional Staff to reopen it.', [
+                    'y' => $year, 's' => IaLipaEntry::SEASONS[$season] ?? $season,
+                ]),
+            ]);
+        }
     }
 
     private function ensureBelongs(IaProfile $profile, IaLipaEntry $entry): void

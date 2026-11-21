@@ -10,24 +10,28 @@ use App\Http\Controllers\IaProfileController;
 use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProvinceController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginOtpController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\IaLipaPeriodController;
+use App\Http\Controllers\IaCisProfileController;
 
 Route::redirect('/', '/login')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+
+// auth.session: signs the user out everywhere else when their password changes
+Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
     // Login with OTP routes
     Route::get('/login/otp', [LoginOtpController::class, 'show'])->name('login.otp.show');
-    Route::post('/login/otp', [LoginOtpController::class, 'verify'])->name('login.otp.verify');
-    Route::post('/login/otp/resend', [LoginOtpController::class, 'resend'])->name('login.otp.resend');
+    Route::post('/login/otp', [LoginOtpController::class, 'verify'])->middleware('throttle:6,1')->name('login.otp.verify');
+    Route::post('/login/otp/resend', [LoginOtpController::class, 'resend'])->middleware('throttle:6,10')->name('login.otp.resend');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     // IA profiles (permission checks live in IaProfileController: ia.view / ia.create / ia.edit / ia.delete)
     Route::get('ia-profiles/data', [IaProfileController::class, 'data'])->name('ia-profiles.data');
-       Route::post('ia-profiles/{iaProfile}/map', [IaMapFileController::class, 'store'])->name('ia-profiles.map.store');
-   Route::delete('ia-profiles/{iaProfile}/map', [IaMapFileController::class, 'destroy'])->name('ia-profiles.map.destroy');
     // The archive (must stay above the resource so "archived" is not read as a profile id)
     Route::get('ia-profiles/archived', [IaProfileController::class, 'archived'])->name('ia-profiles.archived');
     Route::get('ia-profiles/archived/data', [IaProfileController::class, 'archivedData'])->name('ia-profiles.archived.data');
@@ -48,12 +52,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('ia-profiles/{iaProfile}/officers/{officer}', [IaOfficerController::class, 'update'])->name('ia-profiles.officers.update');
     Route::delete('ia-profiles/{iaProfile}/officers/{officer}', [IaOfficerController::class, 'destroy'])->name('ia-profiles.officers.destroy');
 
+    // Service-area map file of one IA (ia.edit, checked in IaMapFileController)
+    Route::post('ia-profiles/{iaProfile}/map', [IaMapFileController::class, 'store'])->name('ia-profiles.map.store');
+    Route::delete('ia-profiles/{iaProfile}/map', [IaMapFileController::class, 'destroy'])->name('ia-profiles.map.destroy');
+
     // LIPA records of one IA profile (view: ia.view, add/edit/delete: ia.edit - checked in IaLipaController)
     Route::get('ia-profiles/{iaProfile}/lipa', [IaLipaController::class, 'index'])->withTrashed()->name('ia-profiles.lipa.index');
     Route::get('ia-profiles/{iaProfile}/lipa/data', [IaLipaController::class, 'data'])->withTrashed()->name('ia-profiles.lipa.data');
     Route::post('ia-profiles/{iaProfile}/lipa', [IaLipaController::class, 'store'])->name('ia-profiles.lipa.store');
     Route::put('ia-profiles/{iaProfile}/lipa/{entry}', [IaLipaController::class, 'update'])->name('ia-profiles.lipa.update');
     Route::delete('ia-profiles/{iaProfile}/lipa/{entry}', [IaLipaController::class, 'destroy'])->name('ia-profiles.lipa.destroy');
+
+    // Excel reports on the office templates (ia.export; the LIPA report also needs ia.view)
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/ia-profiles', [ReportController::class, 'iaProfiles'])->name('reports.ia-profiles');
+    Route::get('reports/lipa', [ReportController::class, 'lipa'])->name('reports.lipa');
 
     // User management (permission checks live in UserController)
     Route::get('users/data', [UserController::class, 'data'])->name('users.data');
@@ -78,6 +91,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('offices/data', [OfficeController::class, 'data'])->name('offices.data');
     Route::resource('offices', OfficeController::class)->except(['show', 'destroy']);
     Route::patch('offices/{office}/status', [OfficeController::class, 'toggleStatus'])->name('offices.status');
+
+    Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+    Route::get('audit-logs/export', [AuditLogController::class, 'export'])->middleware('throttle:6,1')->name('audit-logs.export');
+
+    Route::post('ia-profiles/{iaProfile}/lipa/carry-over', [IaLipaPeriodController::class, 'carryOver'])->middleware('throttle:10,1')->name('ia-profiles.lipa.carry-over');
+    Route::post('ia-profiles/{iaProfile}/lipa/periods/archive', [IaLipaPeriodController::class, 'archive'])->name('ia-profiles.lipa.archive');
+    Route::post('ia-profiles/{iaProfile}/lipa/periods/reopen', [IaLipaPeriodController::class, 'reopen'])->name('ia-profiles.lipa.reopen');
+    Route::get('ia-profiles/{iaProfile}/cis-profile', [IaCisProfileController::class, 'edit'])->name('ia-profiles.cis-profile.edit');
+    Route::put('ia-profiles/{iaProfile}/cis-profile', [IaCisProfileController::class, 'update'])->name('ia-profiles.cis-profile.update');
+    Route::get('ia-profiles/{iaProfile}/cis-profile/word', [IaCisProfileController::class, 'docx'])->withTrashed()->middleware('throttle:20,1')->name('ia-profiles.cis-profile.docx');
+    Route::get('ia-profiles/{iaProfile}/cis-profile/pdf', [IaCisProfileController::class, 'pdf'])->withTrashed()->middleware('throttle:20,1')->name('ia-profiles.cis-profile.pdf');
+    Route::get('ia-profiles/{iaProfile}/cis-profile/print', [IaCisProfileController::class, 'print'])->withTrashed()->middleware('throttle:20,1')->name('ia-profiles.cis-profile.print');
 });
 
 require __DIR__.'/settings.php';

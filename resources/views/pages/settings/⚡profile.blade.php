@@ -33,6 +33,9 @@ new #[Title('Profile settings')] class extends Component {
 
         $validated = $this->validate($this->profileRules($user->id));
 
+        // The e-mail is the login name and the OTP address: only an administrator changes it (Users page).
+        unset($validated['email']);
+
         $user->fill($validated);
 
         if ($user->isDirty('email')) {
@@ -71,8 +74,8 @@ new #[Title('Profile settings')] class extends Component {
     #[Computed]
     public function showDeleteUser(): bool
     {
-        return ! Auth::user() instanceof MustVerifyEmail
-            || (Auth::user() instanceof MustVerifyEmail && Auth::user()->hasVerifiedEmail());
+        // Accounts are deactivated by an administrator, never deleted by the user.
+        return false;
     }
 }; ?>
 
@@ -86,7 +89,7 @@ new #[Title('Profile settings')] class extends Component {
             <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
 
             <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
+                <flux:input wire:model="email" :label="__('Email')" type="email" readonly disabled autocomplete="email" />
 
                 @if ($this->hasUnverifiedEmail)
                     <div>

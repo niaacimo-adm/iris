@@ -43,7 +43,7 @@
          data-status="{{ session('status') }}"
          data-error="{{ session('error') }}"
          data-csrf="{{ csrf_token() }}"
-         class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6">
+         class="flex w-full flex-1 flex-col gap-6">
 
         @if ($archived)
             <div class="ia-banner">
@@ -79,7 +79,6 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <flux:button variant="ghost" icon="arrow-left" :href="$archived ? route('ia-profiles.archived') : route('ia-profiles.index')" wire:navigate>{{ $archived ? __('Back to archive') : __('Back') }}</flux:button>
-                <flux:button variant="ghost" icon="table-cells" :href="route('ia-profiles.lipa.index', $profile)" wire:navigate>{{ __('LIPA records') }}</flux:button>
                 @if (((int) $mapInfo->lots > 0 || (int) $netInfo->items > 0) && ! $archived)
                     <flux:button variant="ghost" icon="globe-asia-australia" :href="route('ia-map.index', ['ia' => $profile->id])">{{ __('View on map') }}</flux:button>
                 @endif
@@ -107,8 +106,32 @@
             </div>
         </div>
 
+        @php
+            $hasMap = \Illuminate\Support\Facades\Route::has('ia-profiles.map.store');
+            $tabs = [
+                'overview' => [__('Overview'), null],
+                'lipa' => [__('LIPA'), (int) $profile->lipaEntries()->count() ?: null],
+                'officers' => [__('Officers'), $profile->officers->count() ?: null],
+                'cis' => [__('CIS profile'), null],
+                'map' => [__('Map'), (int) $mapInfo->lots > 0 ? (int) $mapInfo->lots : null],
+                'activity' => [__('Activity history'), $history->count() ?: null],
+            ];
+            if (! $hasMap) { unset($tabs['map']); }
+        @endphp
+
+        <div class="ia-tabs" role="tablist" aria-label="{{ __('IA profile sections') }}" id="ia-tabs">
+            @foreach ($tabs as $key => [$label, $count])
+                <button type="button" role="tab" class="ia-tab" id="tab-{{ $key }}" data-tab="{{ $key }}"
+                        aria-controls="panel-{{ $key }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+                    {{ $label }}@if ($count) <span class="ia-tab-count">{{ $count }}</span>@endif
+                </button>
+            @endforeach
+        </div>
+
+        {{-- ===== Overview ===== --}}
+        <div class="ia-panel grid w-full items-start gap-6 xl:grid-cols-2" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" data-panel="overview">
         @foreach ($sections as $title => $items)
-            <section class="ia-card">
+            <section class="ia-card {{ $loop->last ? 'xl:col-span-2' : '' }}">
                 <h3 class="ia-section-title">{{ $title }}</h3>
                 <dl class="ia-dl">
                     @foreach ($items as $label => $value)
@@ -120,36 +143,26 @@
                 </dl>
             </section>
         @endforeach
+        </div>
 
         {{-- ===== LIPA records (summary; the full list and the add / edit / delete are on its own page) ===== --}}
-        <section class="ia-card">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h3 class="ia-section-title" style="margin:0">{{ __('LIPA records') }}</h3>
-                <flux:button size="sm" icon="table-cells" :href="route('ia-profiles.lipa.index', $profile)" wire:navigate>
-                    {{ $canEdit ? __('Open / manage LIPA') : __('Open LIPA records') }}
-                </flux:button>
+        <div class="ia-panel flex flex-col gap-6" role="tabpanel" id="panel-lipa" aria-labelledby="tab-lipa" data-panel="lipa" hidden>
+        @include('ia-profiles._lipa-panel')
+        </div>
+
+        @if ($hasMap)
+            <div class="ia-panel flex w-full flex-col gap-6" role="tabpanel" id="panel-map" aria-labelledby="tab-map" data-panel="map" hidden>
+                @include('ia-profiles._map-card')
             </div>
-
-            @forelse ($lipaSummary as $line)
-                <a href="{{ route('ia-profiles.lipa.index', [$profile, 'year' => $line->crop_year, 'season' => $line->season]) }}"
-                   class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 py-2.5 text-sm last:border-0 hover:bg-zinc-50 dark:border-white/10 dark:hover:bg-white/5">
-                    <span class="font-medium text-zinc-900 dark:text-white">CY {{ $line->crop_year }} · {{ \App\Models\IaLipaEntry::SEASONS[$line->season] ?? $line->season }}</span>
-                    <span class="ut-sub">
-                        {{ number_format($line->lots) }} {{ __('records') }} ·
-                        {{ __('service') }} {{ number_format((float) $line->service_area, 2) }} ha ·
-                        {{ __('planted') }} {{ number_format((float) $line->planted_area, 2) }} ha
-                    </span>
-                </a>
-            @empty
-                <p class="text-sm text-zinc-500">{{ __('No LIPA records yet.') }}</p>
-            @endforelse
-        </section>
-
-        @if (\Illuminate\Support\Facades\Route::has('ia-profiles.map.store'))
-            @include('ia-profiles._map-card')
         @endif
 
+        {{-- ===== CIS Profile (the standard 3-page form: edit, Word, PDF) ===== --}}
+        <div class="ia-panel flex w-full flex-col gap-6" role="tabpanel" id="panel-cis" aria-labelledby="tab-cis" data-panel="cis" hidden>
+            @include('ia-profiles._cis-card')
+        </div>
+
         {{-- ===== Officers ===== --}}
+        <div class="ia-panel flex w-full flex-col gap-6" role="tabpanel" id="panel-officers" aria-labelledby="tab-officers" data-panel="officers" hidden>
         <section class="ia-card">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h3 class="ia-section-title" style="margin:0">{{ __('IA officers') }}</h3>
@@ -180,6 +193,7 @@
                 <p class="text-sm text-zinc-500">{{ __('No officers recorded yet.') }}</p>
             @endforelse
         </section>
+        </div>
 
         @if ($canEdit)
             <div id="officer-modal" class="ia-modal" hidden>
@@ -215,12 +229,13 @@
             </div>
         @endif
 
-        {{-- ===== History ===== --}}
+        {{-- ===== History (newest first; 15 at a time) ===== --}}
+        <div class="ia-panel flex w-full flex-col gap-6" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" data-panel="activity" hidden>
         <section class="ia-card">
             <h3 class="ia-section-title">{{ __('Activity history') }}</h3>
 
             @forelse ($history as $item)
-                <div class="ia-history-item ia-history-{{ $item->action }}">
+                <div class="ia-history-item ia-history-{{ $item->action }}" data-history-item>
                     <div class="text-sm font-medium text-zinc-900 dark:text-white">{{ $item->description }}</div>
                     @if ($item->field_name)
                         <div class="ia-history-change">
@@ -236,6 +251,74 @@
             @empty
                 <p class="text-sm text-zinc-500">{{ __('No activity recorded yet.') }}</p>
             @endforelse
+
+            @if ($history->count() > 15)
+                <div class="mt-4 flex items-center justify-between gap-3">
+                    <span class="ut-sub" id="history-count"></span>
+                    <button type="button" class="ut-btn" id="history-more">{{ __('Show 15 more') }}</button>
+                </div>
+            @endif
+            @if ($history->count() >= 50)
+                <p class="ut-sub mt-3">{{ __('Showing the latest 50 changes. The full trail is in the Audit log.') }}</p>
+            @endif
         </section>
+        </div>
+
+        <script>
+            (function () {
+                const init = () => {
+                    const bar = document.getElementById('ia-tabs');
+                    if (! bar || bar.dataset.ready) return;
+                    bar.dataset.ready = '1';
+
+                    const tabs = [...bar.querySelectorAll('[data-tab]')];
+                    const panels = [...document.querySelectorAll('[data-panel]')];
+                    const names = tabs.map((t) => t.dataset.tab);
+
+                    const show = (name, focus) => {
+                        if (! names.includes(name)) name = 'overview';
+                        tabs.forEach((t) => {
+                            const on = t.dataset.tab === name;
+                            t.setAttribute('aria-selected', on ? 'true' : 'false');
+                            t.tabIndex = on ? 0 : -1;
+                            if (on && focus) t.focus();
+                        });
+                        panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
+                        if (name === 'lipa') window.dispatchEvent(new Event('resize'));
+                        try { history.replaceState(null, '', '#' + name); } catch (e) {}
+                    };
+
+                    tabs.forEach((t, i) => {
+                        t.addEventListener('click', () => show(t.dataset.tab));
+                        t.addEventListener('keydown', (e) => {
+                            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                            e.preventDefault();
+                            const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                            show(tabs[next].dataset.tab, true);
+                        });
+                    });
+
+                    // A page that was just saved or uploaded to comes back on the tab it was on.
+                    show(location.hash.replace('#', ''));
+
+                    // Activity history: show 15, then 15 more each click.
+                    const items = [...document.querySelectorAll('[data-history-item]')];
+                    const more = document.getElementById('history-more');
+                    const label = document.getElementById('history-count');
+                    let shown = 15;
+                    const paint = () => {
+                        items.forEach((el, i) => { el.hidden = i >= shown; });
+                        if (label) label.textContent = Math.min(shown, items.length) + ' / ' + items.length;
+                        if (more) more.hidden = shown >= items.length;
+                    };
+                    if (more) more.addEventListener('click', () => { shown += 15; paint(); });
+                    paint();
+                };
+
+                document.addEventListener('DOMContentLoaded', init);
+                document.addEventListener('livewire:navigated', init);
+                if (document.readyState !== 'loading') init();
+            })();
+        </script>
     </div>
 </x-layouts::app>

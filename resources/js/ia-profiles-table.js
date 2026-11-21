@@ -78,7 +78,6 @@ function renderActions(data, type, row) {
 
     let html = `<a href="${esc(row.show_url)}" class="ut-btn">View</a>`;
 
-    html += `<a href="${esc(row.lipa_url)}" class="ut-btn" title="LIPA records">LIPA (${row.lipa_count ?? 0})</a>`;
 
     if (row.can_edit) {
         html += `<a href="${esc(row.edit_url)}" class="ut-btn">Edit</a>`;

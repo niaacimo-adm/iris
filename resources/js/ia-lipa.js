@@ -5,7 +5,7 @@ import '../css/users-table.css';
 import '../css/ia-profiles.css';
 import {
     bindModalClose, closeModal, confirmRequest, esc, markInvalid, openModal,
-    sendJson, showErrors, showRequestError, toast,
+    sendJson, showErrors, showRequestError, swal, Swal, toast,
 } from './ia-swal';
 
 const num = (v, max = 4) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: max });
@@ -80,7 +80,7 @@ function initLipa() {
             {
                 data: 'landowner',
                 render: (d, type, row) => (type === 'display'
-                    ? `<span class="ut-name">${esc(row.landowner) || '—'}</span>${row.source === 'import' ? '' : '<div class="ut-sub">added manually</div>'}`
+                    ? `<span class="ut-name">${esc(row.landowner) || '—'}</span>${row.source === 'import' ? '' : `<div class="ut-sub">${row.carried ? 'carried over' : 'added manually'}</div>`}`
                     : row.landowner),
             },
             { data: 'service_area_ha', className: 'dt-right', render: (d, type) => (type === 'display' ? num(d) : d) },
@@ -100,7 +100,7 @@ function initLipa() {
                 orderable: false,
                 searchable: false,
                 visible: canEdit,
-                render: (d, type, row) => (type !== 'display' ? '' : `
+                render: (d, type, row) => (type !== 'display' ? '' : row.locked ? '<span class="ia-period-badge">Archived</span>' : `
                     <div class="ut-actions">
                         <button type="button" class="ut-btn" data-lipa-edit="${row.id}">Edit</button>
                         <button type="button" class="ut-btn ut-btn-danger" data-lipa-delete="${row.id}">Delete</button>
@@ -126,7 +126,10 @@ function initLipa() {
 
     if (canEdit) {
         initModal(el);
+        initCarryOver();
     }
+
+    initPeriods(year, season);
 }
 
 /* Totals follow whatever is shown (filters + search), not only the current page. */
@@ -262,6 +265,140 @@ async function deleteRow(row) {
         toast('success', body.message);
         table.ajax.reload(null, false);
     }
+}
+
+/* ------------------------------------------------------------------ periods: filter, archive, reopen */
+
+function reloadKeepingTab() {
+    // The chips and counts are drawn by the server, so reload the page (it stays on the LIPA tab).
+    window.location.reload();
+}
+
+function initPeriods(year, season) {
+    const box = document.getElementById('lipa-periods');
+
+    if (!box || box.dataset.ready) {
+        return;
+    }
+
+    box.dataset.ready = '1';
+
+    box.addEventListener('click', async (event) => {
+        const filter = event.target.closest('[data-period-filter]');
+        const archive = event.target.closest('[data-period-archive]');
+        const reopen = event.target.closest('[data-period-reopen]');
+
+        if (filter) {
+            year.value = filter.dataset.year;
+            season.value = filter.dataset.season;
+            table.ajax.reload();
+
+            return;
+        }
+
+        const btn = archive ?? reopen;
+
+        if (!btn) {
+            return;
+        }
+
+        const label = btn.dataset.label;
+        const payload = { crop_year: Number(btn.dataset.year), season: btn.dataset.season };
+        let failed = null;
+
+        const result = await swal({
+            icon: archive ? 'question' : 'warning',
+            title: archive ? `Archive CY ${label}?` : `Reopen CY ${label}?`,
+            html: archive
+                ? 'The records stay saved and stay in the reports, but nobody can add, edit or delete them. Use this when the season is finished.'
+                : 'The records can be added, edited and deleted again.',
+            showCancelButton: true,
+            reverseButtons: true,
+            confirmButtonText: archive ? 'Yes, archive' : 'Yes, reopen',
+            confirmButtonColor: '#16a34a',
+            showLoaderOnConfirm: true,
+            allowOutsideClick: () => !Swal.isLoading(),
+            preConfirm: async () => {
+                const response = await sendJson(archive ? box.dataset.archiveUrl : box.dataset.reopenUrl, 'POST', payload);
+
+                if (!response.ok) {
+                    failed = response;
+
+                    return false;
+                }
+
+                return response.body;
+            },
+        });
+
+        if (failed) {
+            await showRequestError(failed, 'Could not change the period');
+
+            return;
+        }
+
+        if (result.isConfirmed) {
+            await swal({ icon: 'success', title: 'Done', text: result.value.message, confirmButtonColor: '#16a34a' });
+            reloadKeepingTab();
+        }
+    });
+}
+
+/* ------------------------------------------------------------------ carry over to a new crop year */
+
+function initCarryOver() {
+    const modal = document.getElementById('lipa-carry-modal');
+    const form = document.getElementById('lipa-carry-form');
+    const box = document.getElementById('lipa-periods');
+
+    if (!modal || !form || !box) {
+        return;
+    }
+
+    bindModalClose(modal);
+
+    // Suggest the next year and the same season as the period picked.
+    const suggest = () => {
+        const [fromYear, fromSeason] = form.elements.from.value.split('|');
+        form.elements.to_year.value = Math.min(Number(fromYear) + 1, new Date().getFullYear() + 1);
+        form.elements.to_season.value = fromSeason;
+    };
+
+    form.elements.from.addEventListener('change', suggest);
+
+    document.getElementById('lipa-carry-open')?.addEventListener('click', () => {
+        suggest();
+        openModal(modal);
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const [fromYear, fromSeason] = form.elements.from.value.split('|');
+        const save = document.getElementById('lipa-carry-save');
+        save.disabled = true;
+
+        const result = await sendJson(box.dataset.carryUrl, 'POST', {
+            from_year: Number(fromYear),
+            from_season: fromSeason,
+            to_year: Number(form.elements.to_year.value),
+            to_season: form.elements.to_season.value,
+            copy_details: form.elements.copy_details.checked,
+            archive_source: form.elements.archive_source.checked,
+        });
+
+        save.disabled = false;
+
+        if (!result.ok) {
+            await showRequestError(result, 'Could not carry over');
+
+            return;
+        }
+
+        closeModal(modal);
+        await swal({ icon: 'success', title: 'Carried over', text: result.body.message, confirmButtonColor: '#16a34a' });
+        reloadKeepingTab();
+    });
 }
 
 document.addEventListener('DOMContentLoaded', initLipa);

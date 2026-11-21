@@ -17,6 +17,7 @@ class LoginOtp
     public const TTL_MINUTES     = 10;
     public const MAX_ATTEMPTS    = 5;
     public const RESEND_SECONDS  = 60;
+    public const MAX_RESENDS     = 5;     // per hour
 
     public function send(User $user): void
     {
@@ -29,16 +30,32 @@ class LoginOtp
 
         Cache::put($this->key($user, 'sent'), true, now()->addSeconds(self::RESEND_SECONDS));
 
+        // count the codes sent this hour (resending does not give unlimited guesses)
+        $sentKey = $this->key($user, 'sent_count');
+        Cache::add($sentKey, 0, now()->addHour());
+        Cache::increment($sentKey);
+
         $user->notify(new LoginOtpNotification($code, self::TTL_MINUTES));
     }
 
     public function canResend(User $user): bool
     {
-        return ! Cache::has($this->key($user, 'sent'));
+        return ! Cache::has($this->key($user, 'sent'))
+            && (int) Cache::get($this->key($user, 'sent_count'), 0) < self::MAX_RESENDS;
     }
 
     /** Returns true on success; false if wrong, expired or locked out. */
     public function verify(User $user, string $code): bool
+    {
+        // one check at a time per user, so parallel requests cannot get extra guesses
+        try {
+            return Cache::lock($this->key($user, 'lock'), 5)->block(3, fn () => $this->check($user, $code));
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return false;
+        }
+    }
+
+    private function check(User $user, string $code): bool
     {
         $data = Cache::get($this->key($user));
 

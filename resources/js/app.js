@@ -7,3 +7,4 @@ import './ia-officers';
 import './ia-lipa';
 import './ia-archive';
 import './ia-deletion';
+import './ia-reports';

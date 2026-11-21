@@ -31,7 +31,11 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::where('email', $request->email)->first();
 
-            if ($user && $user->is_active && Hash::check($request->password, $user->password_hash)) {
+            // Always run one hash check, so an unknown e-mail takes as long as a wrong password.
+            $hash = $user?->password_hash ?? '$2y$12$DMCUTaN0VgEGx05Siu7tKuWly7vY9EAvdl1siFDVoRLpLiNOfjopu';
+            $passwordOk = Hash::check((string) $request->password, $hash);
+
+            if ($user && $passwordOk && $user->is_active && ! ($user->locked_until && $user->locked_until->isFuture())) {
                 return $user;
             }
 
@@ -61,7 +65,6 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::verifyEmailView(fn () => view('pages::auth.verify-email'));
         Fortify::twoFactorChallengeView(fn () => view('pages::auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('pages::auth.confirm-password'));
-        Fortify::registerView(fn () => view('pages::auth.register'));
         Fortify::resetPasswordView(fn () => view('pages::auth.reset-password'));
         Fortify::requestPasswordResetLinkView(fn () => view('pages::auth.forgot-password'));
     }
@@ -78,7 +81,11 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                // also per e-mail alone, so rotating IP addresses does not help
+                Limit::perHour(20)->by('email|'.Str::lower((string) $request->input(Fortify::username()))),
+            ];
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

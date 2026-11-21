@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Office;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\AuditLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,6 +87,8 @@ class UserController extends Controller
         ]);
         $user->save();
 
+        AuditLog::tryRecord('created', 'user', $user->id, "Created user {$user->email} (role {$user->role_id}, office {$user->office_id})");
+
         return redirect()
             ->route('users.index')
             ->with('status', __('User :name was created.', ['name' => $user->name]));
@@ -110,6 +113,7 @@ class UserController extends Controller
 
         $data = $request->validate($this->rules($me, $user));
 
+        $before = $user->only(['email', 'role_id', 'office_id', 'is_active']);
         $user->fill(collect($data)->except(['password', 'password_confirmation'])->all());
         $user->is_active = $request->boolean('is_active');
         $user->must_change_password = $request->boolean('must_change_password');
@@ -126,6 +130,12 @@ class UserController extends Controller
         }
 
         $user->save();
+
+        $changes = collect($before)->filter(fn ($v, $k) => $user->{$k} != $v)->map(fn ($v, $k) => "{$k}: {$v} -> {$user->{$k}}")->values()->all();
+        if (! empty($data['password'])) {
+            $changes[] = 'password reset';
+        }
+        AuditLog::tryRecord('updated', 'user', $user->id, "Updated user {$user->email}".($changes ? ' ('.implode('; ', $changes).')' : ''));
 
         return redirect()
             ->route('users.index')
@@ -148,6 +158,8 @@ class UserController extends Controller
 
         $user->is_active = ! $user->is_active;
         $user->save();
+
+        AuditLog::tryRecord('updated', 'user', $user->id, ($user->is_active ? 'Activated' : 'Deactivated')." user {$user->email}");
 
         $message = $user->is_active
             ? __('User :name was activated.', ['name' => $user->name])

@@ -20,6 +20,11 @@
                             {{ __('IA Profiles') }}
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->hasPermission('ia.export'))
+                        <flux:sidebar.item icon="document-chart-bar" :href="route('reports.index')" :current="request()->routeIs('reports.*')" wire:navigate>
+                            {{ __('Reports') }}
+                        </flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->hasPermission('ia.view'))
                         <flux:sidebar.item icon="globe-asia-australia" :href="route('ia-map.index')" :current="request()->routeIs('ia-map.*')">
                             {{ __('Map') }}
@@ -56,6 +61,12 @@
                             {{ __('Permissions') }}
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->hasPermission('audit.view'))
+    <flux:sidebar.item icon="clipboard-document-list" :href="route('audit-logs.index')"
+        :current="request()->routeIs('audit-logs.*')" wire:navigate>
+        {{ __('Audit log') }}
+    </flux:sidebar.item>
+@endif
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

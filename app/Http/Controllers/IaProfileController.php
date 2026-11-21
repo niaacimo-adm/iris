@@ -78,7 +78,7 @@ class IaProfileController extends Controller
                 'request_url'    => route('ia-profiles.deletion-requests.store', $p),
                 'requests_url'   => route('ia-profiles.deletion-requests.index'),
                 'lipa_count'     => $p->lipa_entries_count,
-                'lipa_url'       => route('ia-profiles.lipa.index', $p),
+                'lipa_url' => route('ia-profiles.show', $p).'#lipa',
             ])
             ->values();
 

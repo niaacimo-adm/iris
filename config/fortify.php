@@ -161,7 +161,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Features::registration(),   // accounts are created by admins only (UserController)
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

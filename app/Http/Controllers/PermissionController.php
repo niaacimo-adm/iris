@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\JsonResponse;
+use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +84,8 @@ class PermissionController extends Controller
             return $permission;
         });
 
+        AuditLog::tryRecord('created', 'permission', $permission->id, "Created permission {$permission->code}");
+
         return redirect()
             ->route('permissions.index')
             ->with('status', __('Permission :code was created.', ['code' => $permission->code]));
@@ -108,6 +111,8 @@ class PermissionController extends Controller
 
         $permission->update($data);
 
+        AuditLog::tryRecord('updated', 'permission', $permission->id, "Updated permission {$permission->code}");
+
         return redirect()
             ->route('permissions.index')
             ->with('status', __('Permission :code was updated.', ['code' => $permission->code]));
@@ -130,6 +135,8 @@ class PermissionController extends Controller
             $permission->roles()->detach();
             $permission->delete();
         });
+
+        AuditLog::tryRecord('deleted', 'permission', $permission->id, "Deleted permission {$permission->code}");
 
         $message = __('Permission :code was deleted.', ['code' => $permission->code]);
 

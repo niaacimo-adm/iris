@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\JsonResponse;
+use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -89,6 +90,8 @@ class RoleController extends Controller
             return $role;
         });
 
+        AuditLog::tryRecord('created', 'role', $role->id, "Created role {$role->code} (scope {$role->data_scope}, ".count($data['permissions'] ?? []).' permissions)');
+
         return redirect()
             ->route('roles.index')
             ->with('status', __('Role :name was created.', ['name' => $role->name]));
@@ -110,6 +113,8 @@ class RoleController extends Controller
         $this->requireManage();
 
         $data = $request->validate($this->rules($role));
+        $beforePerms = $role->permissions()->pluck('code')->all();
+        $beforeScope = $role->data_scope;
 
         DB::transaction(function () use ($data, $request, $role) {
             $attributes = collect($data)->except('permissions');
@@ -129,6 +134,14 @@ class RoleController extends Controller
                     : ($data['permissions'] ?? [])
             );
         });
+
+        $afterPerms = $role->permissions()->pluck('code')->all();
+        $added = array_diff($afterPerms, $beforePerms);
+        $removed = array_diff($beforePerms, $afterPerms);
+        AuditLog::tryRecord('updated', 'role', $role->id, "Updated role {$role->code}"
+            .($beforeScope !== $role->data_scope ? "; scope {$beforeScope} -> {$role->data_scope}" : '')
+            .($added ? '; added '.implode(',', $added) : '')
+            .($removed ? '; removed '.implode(',', $removed) : ''));
 
         return redirect()
             ->route('roles.index')
@@ -156,6 +169,8 @@ class RoleController extends Controller
             $role->permissions()->detach();
             $role->delete();
         });
+
+        AuditLog::tryRecord('deleted', 'role', $role->id, "Deleted role {$role->code}");
 
         $message = __('Role :name was deleted.', ['name' => $role->name]);
 

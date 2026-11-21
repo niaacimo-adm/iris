@@ -79,9 +79,16 @@ new #[Title('Security settings')] class extends Component {
             throw $e;
         }
 
-        Auth::user()->update([
-            'password' => $validated['password'],
-        ]);
+        // The users table calls the column password_hash (the model hashes it).
+        $user = Auth::user();
+        $user->password_hash = $validated['password'];
+        $user->password_changed_at = now();
+        $user->must_change_password = false;
+        $user->save();
+
+        // Keep this browser signed in: the stored password hash just changed.
+        Auth::login($user);
+        request()->session()->regenerate();
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

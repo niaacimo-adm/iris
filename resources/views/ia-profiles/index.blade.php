@@ -12,6 +12,12 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                @if (auth()->user()->hasPermission('ia.export'))
+                    <flux:button variant="ghost" icon="document-chart-bar" :href="route('reports.index')" wire:navigate>
+                        {{ __('Reports') }}
+                    </flux:button>
+                @endif
+
                 <flux:button variant="ghost" icon="archive-box" :href="route('ia-profiles.archived')" wire:navigate>
                     {{ __('Archived') }}@if ($archivedCount > 0) ({{ $archivedCount }})@endif
                 </flux:button>

@@ -28,6 +28,16 @@ class AuditLog extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Same as record(), but a logging problem never breaks the action being logged. */
+    public static function tryRecord(string $action, string $entityType, ?int $entityId, ?string $description = null): void
+    {
+        try {
+            static::record($action, $entityType, $entityId, $description);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     /** Write one audit line for the signed-in user. */
     public static function record(string $action, string $entityType, ?int $entityId, ?string $description = null, array $extra = []): self
     {

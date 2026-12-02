@@ -33,7 +33,7 @@ a.ia-stat:hover { border-color: #16a34a; }
 #dash-error { display: none; }
     </style>
 
-    <div id="ia-page" class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6">
+    <div id="ia-page" class="flex w-full flex-1 flex-col gap-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <flux:heading size="xl">{{ __('Dashboard') }}</flux:heading>

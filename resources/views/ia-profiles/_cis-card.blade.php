@@ -1,7 +1,7 @@
 {{-- The "CIS profile" tab of the IA profile page. Needs: $profile, $canEdit. --}}
 @php
     $cis = \App\Models\IaCisProfile::query()->where('ia_profile_id', $profile->id)->with('updater')->first();
-    $sections = \App\Support\CisProfileData::sections($cis);
+    $prog = \App\Support\CisProfileData::progress($cis);
     $canExport = auth()->user()->hasPermission('ia.export');
     $profile->loadMissing('province:id,name');
     $o = \App\Support\CisProfileData::compose($profile, $cis);
@@ -10,37 +10,54 @@
     $dash = fn ($v) => filled($v) ? $v : '—';
 @endphp
 
-<section class="ia-card">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 class="ia-section-title" style="margin:0">{{ __("Communal Irrigation System's Profile") }}</h3>
-        <div class="flex flex-wrap items-center gap-2">
+<section class="ia-card cis-head">
+    <div class="cis-head-top">
+        <div>
+            <div class="flex flex-wrap items-center gap-2">
+                <h3 class="ia-section-title" style="margin:0">{{ __("Communal Irrigation System's Profile") }}</h3>
+                <span class="cis-status {{ $prog['complete'] === 5 ? 'is-done' : ($cis ? 'is-partial' : 'is-none') }}">
+                    {{ $prog['complete'] === 5 ? __('Complete') : (! $cis ? __('Not started') : __(':n of 5 sections complete', ['n' => $prog['complete']])) }}
+                </span>
+            </div>
+            <p class="ut-sub mt-1">{{ __('Standard 3-page form. IA name, address, SEC details, members and service area come from this profile.') }}</p>
+        </div>
+
+        <div class="cis-head-actions">
             @if ($canExport)
                 <flux:button size="sm" variant="ghost" icon="arrow-down-tray" :href="route('ia-profiles.cis-profile.docx', $profile)">{{ __('Word') }}</flux:button>
                 <flux:button size="sm" variant="ghost" icon="arrow-down-tray" :href="route('ia-profiles.cis-profile.pdf', $profile)" target="_blank">{{ __('PDF') }}</flux:button>
             @endif
             @if ($canEdit)
                 <flux:button size="sm" variant="primary" icon="pencil-square" :href="route('ia-profiles.cis-profile.edit', $profile)" wire:navigate>
-                    {{ $cis ? __('Edit CIS Profile') : __('Fill in CIS Profile') }}
+                    {{ $cis ? __('Edit') : __('Fill in') }}
                 </flux:button>
             @endif
         </div>
     </div>
 
-    <p class="ut-sub mb-3">{{ __('The standard 3-page form: general, physical, institutional, financial, and operation and maintenance. The IA name, address, SEC details, members and service area are taken from this profile, so they are never typed twice.') }}</p>
-
-    <div class="flex flex-wrap gap-2">
-        @foreach ($sections as $label => $done)
-            <span class="cis-chip {{ $done ? '' : 'is-empty' }}">
-                {{ $done ? '✓' : '○' }} {{ __($label) }}
-            </span>
-        @endforeach
+    <div class="cis-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $prog['percent'] }}" aria-label="{{ __('How much of the form is filled') }}">
+        <span style="width: {{ $prog['percent'] }}%"></span>
+    </div>
+    <div class="cis-progress-meta">
+        <span>{{ $prog['percent'] }}% {{ __('filled') }}</span>
+        <span>
+            @if ($cis)
+                {{ __('Last saved :when by :who', ['when' => $cis->updated_at?->format('M d, Y h:i A'), 'who' => $cis->updater?->name ?? __('unknown')]) }}
+            @else
+                {{ __('Nothing saved yet. The downloads still print what this profile already has.') }}
+            @endif
+        </span>
     </div>
 
-    @if ($cis)
-        <p class="ut-sub mt-3">{{ __('Last saved :when by :who.', ['when' => $cis->updated_at?->format('M d, Y h:i A'), 'who' => $cis->updater?->name ?? __('unknown')]) }}</p>
-    @else
-        <p class="ut-sub mt-3">{{ __('Nothing saved yet. You can still download the form: it prints with what the IA profile already has.') }}</p>
-    @endif
+    <div class="cis-chips">
+        @foreach ($prog['sections'] as $label => $st)
+            <button type="button" class="cis-chip {{ $st['filled'] === $st['total'] ? '' : ($st['filled'] === 0 ? 'is-empty' : 'is-partial') }}"
+                    data-cis-jump="cis-sec-{{ $loop->index }}" title="{{ __('Go to this section') }}">
+                <span>{{ $st['filled'] === $st['total'] ? '✓' : '○' }} {{ __($label) }}</span>
+                <span class="cis-chip-count">{{ $st['filled'] }}/{{ $st['total'] }}</span>
+            </button>
+        @endforeach
+    </div>
 </section>
 
 {{-- ===== Overview: the whole form at a glance, read-only ===== --}}
@@ -107,7 +124,7 @@
         $filledTexts = collect($g['texts'] ?? [])->filter(fn ($v) => filled($v))->count();
         $missing = count($g['fields']) + count($g['tables']) + count($g['texts'] ?? []) - $filledFields - $filledTables - $filledTexts;
     @endphp
-    <details class="ia-card cis-view" open>
+    <details class="ia-card cis-view" id="cis-sec-{{ $loop->index }}" open>
         <summary class="cis-view-head">
             <span class="ia-section-title" style="margin:0">{{ $title }}</span>
             <span class="ut-sub">{{ $missing > 0 ? trans_choice(':n item not filled|:n items not filled', $missing, ['n' => $missing]) : __('Complete') }}</span>
@@ -162,3 +179,23 @@
         <p class="text-sm">{{ collect($o['signatories'])->map(fn ($s) => trim(($s['name'] ?? '').(filled($s['position'] ?? '') ? ' ('.$s['position'].')' : '')))->filter()->implode(' · ') }}</p>
     </section>
 @endif
+
+
+<script>
+    (function () {
+        // Chips jump to their section below and open it. (Not links: the page address already holds the tab name.)
+        if (window.__cisJump) return;
+        window.__cisJump = true;
+
+        document.addEventListener('click', (e) => {
+            const chip = e.target.closest('[data-cis-jump]');
+            if (! chip) return;
+
+            const target = document.getElementById(chip.dataset.cisJump);
+            if (! target) return;
+
+            target.open = true;
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    })();
+</script>

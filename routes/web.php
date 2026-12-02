@@ -19,6 +19,8 @@ use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\IaLipaPeriodController;
 use App\Http\Controllers\IaCisProfileController;
+use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\CalendarAttendanceController;
 
 Route::redirect('/', '/login')->name('home');
 
@@ -103,6 +105,30 @@ Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
     Route::get('ia-profiles/{iaProfile}/cis-profile/word', [IaCisProfileController::class, 'docx'])->withTrashed()->middleware('throttle:20,1')->name('ia-profiles.cis-profile.docx');
     Route::get('ia-profiles/{iaProfile}/cis-profile/pdf', [IaCisProfileController::class, 'pdf'])->withTrashed()->middleware('throttle:20,1')->name('ia-profiles.cis-profile.pdf');
     Route::get('ia-profiles/{iaProfile}/cis-profile/print', [IaCisProfileController::class, 'print'])->withTrashed()->middleware('throttle:20,1')->name('ia-profiles.cis-profile.print');
+
+    Route::prefix('calendar')->name('calendar.')->group(function () {
+    Route::get('/', [CalendarController::class, 'index'])->name('index');
+    Route::get('/feed', [CalendarController::class, 'feed'])->name('feed');
+    Route::post('/', [CalendarController::class, 'store'])->name('store');
+    Route::put('/{event}', [CalendarController::class, 'update'])->name('update');
+    Route::patch('/{event}/dates', [CalendarController::class, 'dates'])->name('dates');
+    Route::delete('/{event}', [CalendarController::class, 'destroy'])->name('destroy');
+    Route::get('/{event}/attachments/{attachment}', [CalendarController::class, 'download'])->name('attachments.download');
+    Route::prefix('/{event}/attendance')->name('attendance.')->group(function () {
+        Route::get('/', [CalendarAttendanceController::class, 'index'])->name('index');
+        Route::get('/data', [CalendarAttendanceController::class, 'data'])->name('data');
+        Route::get('/export', [CalendarAttendanceController::class, 'export'])->name('export');
+        Route::get('/docx', [CalendarAttendanceController::class, 'docx'])->name('docx');
+        Route::get('/print', [CalendarAttendanceController::class, 'print'])->name('print');
+        Route::post('/', [CalendarAttendanceController::class, 'store'])->name('store');
+        Route::post('/officers', [CalendarAttendanceController::class, 'addOfficers'])->name('officers');
+        Route::post('/mark-all', [CalendarAttendanceController::class, 'markAll'])->name('mark-all');
+        Route::patch('/{attendee}', [CalendarAttendanceController::class, 'update'])->name('update');
+        Route::delete('/{attendee}', [CalendarAttendanceController::class, 'destroy'])->name('destroy');
+    });
+
+});
+
 });
 
 require __DIR__.'/settings.php';

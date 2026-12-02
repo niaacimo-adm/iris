@@ -1,0 +1,37 @@
+/* Attendance sheet page */
+.att-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.att-back { font-size: 0.82rem; color: rgb(113 113 122); text-decoration: none; }
+.att-back:hover { color: #15803d; }
+.att-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.att-primary { background: #16a34a; color: #fff; border-color: #16a34a; }
+.att-primary:hover { background: #15803d; }
+
+.att-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; }
+.att-tile { padding: 0.8rem 1rem; border: 1px solid rgb(228 228 231); border-radius: 0.75rem; background: #fff; }
+.dark .att-tile { border-color: rgb(63 63 70); background: rgb(24 24 27); }
+.att-tile-label { font-size: 0.75rem; color: rgb(113 113 122); }
+.att-tile-value { font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+.att-tile-hint { font-size: 0.72rem; color: rgb(113 113 122); }
+
+.att-filters { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.9rem; }
+.att-filters .ia-input { width: auto; min-width: 13rem; }
+.att-table-wrap { overflow-x: auto; }
+.att-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.att-table th { padding: 0.55rem 0.75rem; text-align: left; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: rgb(113 113 122); border-bottom: 1px solid rgb(228 228 231); }
+.att-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid rgb(244 244 245); vertical-align: middle; }
+.dark .att-table th, .dark .att-table td { border-color: rgb(63 63 70); }
+.att-right { text-align: right; }
+.att-name { font-weight: 500; }
+.att-sub { font-size: 0.78rem; color: rgb(113 113 122); }
+.att-empty { padding: 1.5rem; text-align: center; color: rgb(113 113 122); }
+
+.att-status { width: auto; min-width: 7.5rem; padding: 0.25rem 0.5rem; font-size: 0.82rem; font-weight: 500; }
+.att-badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+.att-status-present { background: #dcfce7; color: #14532d; border-color: #86efac; }
+.att-status-absent { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
+.att-status-registered { background: #f4f4f5; color: #3f3f46; }
+.dark .att-status-present { background: rgb(22 163 74 / 0.2); color: #bbf7d0; }
+.dark .att-status-absent { background: rgb(220 38 38 / 0.2); color: #fecaca; }
+.dark .att-status-registered { background: rgb(39 39 42); color: #d4d4d8; }
+.att-checks { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; }
+.att-checks label { display: inline-flex; align-items: center; gap: 0.4rem; }

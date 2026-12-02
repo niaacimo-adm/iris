@@ -7,7 +7,7 @@
 
         <!-- <x-passkey-verify /> -->
 
-        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
+        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6" data-auth-form data-loading-text="{{ __('Signing in…') }}">
             @csrf
 
             <!-- Email Address -->
@@ -45,7 +45,7 @@
             <flux:checkbox name="remember" :label="__('Remember me')" :checked="old('remember')" />
 
             <div class="flex items-center justify-end">
-                <flux:button variant="primary" type="submit" class="w-full" data-test="login-button">
+                <flux:button variant="primary" type="submit" class="w-full" data-test="login-button" data-auth-submit>
                     {{ __('Log in') }}
                 </flux:button>
             </div>

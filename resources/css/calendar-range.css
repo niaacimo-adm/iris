@@ -1,0 +1,60 @@
+/* Event form: date range picker */
+:root { --rp-accent: #2f6bff; --rp-accent-soft: #dbe6ff; }
+
+.rp { position: relative; }
+.rp-field { display: flex; width: 100%; align-items: center; gap: 0.75rem; padding: 0.6rem 0.9rem; border: 1px solid rgb(228 228 231); border-radius: 0.75rem; background: #fff; font-size: 0.9rem; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+.dark .rp-field { background: rgb(24 24 27); border-color: rgb(63 63 70); }
+.rp-field:focus-visible, .rp-field[aria-expanded='true'] { outline: 2px solid var(--rp-accent); outline-offset: 1px; }
+.rp-sep { color: rgb(161 161 170); }
+.rp-muted { color: rgb(161 161 170); }
+.rp-time-text { margin-left: auto; font-size: 0.8rem; color: rgb(113 113 122); }
+.rp-ico { color: var(--rp-accent); flex: none; }
+.rp-field .rp-ico { margin-left: 0.25rem; }
+.rp-time-text:empty + .rp-ico { margin-left: auto; }
+
+.rp-panel { margin-top: 0.5rem; padding: 1rem 1.1rem 0.9rem; border: 1px solid rgb(228 228 231); border-radius: 1rem; background: #fff; box-shadow: 0 8px 24px rgb(15 23 42 / 0.08); }
+.dark .rp-panel { background: rgb(24 24 27); border-color: rgb(63 63 70); }
+.rp-panel[hidden] { display: none; }
+
+.rp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.rp-head strong { font-size: 1rem; font-weight: 500; }
+.rp-nav { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 9999px; background: transparent; color: rgb(113 113 122); cursor: pointer; font-size: 1.1rem; }
+.rp-nav:hover { background: rgb(244 244 245); color: #111; }
+.dark .rp-nav:hover { background: rgb(39 39 42); color: #fff; }
+
+.rp-grid { display: grid; grid-template-columns: 2.6rem repeat(7, 1fr); row-gap: 2px; padding: 0.4rem 0.4rem 0.4rem 0; border-radius: 0.9rem; background: rgb(243 247 255); }
+.dark .rp-grid { background: rgb(30 41 59 / 0.4); }
+.rp-dow, .rp-week { display: grid; place-items: center; height: 2.1rem; font-size: 0.75rem; }
+.rp-dow { font-weight: 600; }
+.rp-week { color: rgb(161 161 170); font-size: 0.72rem; }
+.rp-heads { display: grid; grid-template-columns: 2.6rem repeat(7, 1fr); padding-right: 0.4rem; margin-bottom: 0.2rem; }
+
+.rp-cell { display: grid; place-items: center; height: 2.4rem; }
+.rp-cell.rp-in { background: var(--rp-accent-soft); }
+.rp-cell.rp-first { background: linear-gradient(to right, transparent 50%, var(--rp-accent-soft) 50%); }
+.rp-cell.rp-last { background: linear-gradient(to left, transparent 50%, var(--rp-accent-soft) 50%); }
+.dark .rp-cell.rp-in { background: rgb(47 107 255 / 0.25); }
+.dark .rp-cell.rp-first { background: linear-gradient(to right, transparent 50%, rgb(47 107 255 / 0.25) 50%); }
+.dark .rp-cell.rp-last { background: linear-gradient(to left, transparent 50%, rgb(47 107 255 / 0.25) 50%); }
+
+.rp-day { width: 2.2rem; height: 2.2rem; border: 0; border-radius: 9999px; background: transparent; font-size: 0.88rem; color: inherit; cursor: pointer; }
+.rp-day:hover { background: rgb(47 107 255 / 0.12); }
+.rp-day.rp-out { color: rgb(161 161 170); }
+.rp-day.rp-today { box-shadow: inset 0 0 0 1px var(--rp-accent); }
+.rp-day.rp-edge { background: var(--rp-accent); color: #fff; box-shadow: 0 2px 8px rgb(47 107 255 / 0.35); }
+.rp-cell.rp-last .rp-day.rp-edge { background: #fff; color: #111; box-shadow: 0 1px 6px rgb(15 23 42 / 0.25); }
+.dark .rp-cell.rp-last .rp-day.rp-edge { background: rgb(244 244 245); }
+
+.rp-times { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.8rem; font-size: 0.8rem; }
+.rp-times[hidden] { display: none; }
+.rp-times label { display: flex; align-items: center; gap: 0.5rem; color: rgb(113 113 122); }
+.rp-times input { padding: 0.3rem 0.5rem; border: 1px solid rgb(228 228 231); border-radius: 0.5rem; background: transparent; color: inherit; font-size: 0.85rem; }
+
+.rp-foot { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.9rem; }
+.rp-count { margin-right: auto; font-size: 0.85rem; font-weight: 600; color: rgb(113 113 122); }
+.rp-hint { font-size: 0.75rem; color: #b91c1c; }
+.rp-btn { padding: 0.5rem 1.2rem; border: 0; border-radius: 0.7rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.rp-cancel { background: rgb(244 244 245); color: rgb(113 113 122); }
+.dark .rp-cancel { background: rgb(39 39 42); color: rgb(212 212 216); }
+.rp-apply { background: var(--rp-accent); color: #fff; box-shadow: 0 4px 12px rgb(47 107 255 / 0.35); }
+.rp-apply:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }

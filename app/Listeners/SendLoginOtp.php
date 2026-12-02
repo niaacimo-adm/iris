@@ -19,7 +19,10 @@ class SendLoginOtp
             return;
         }
 
-        session([LoginOtp::SESSION_PENDING => true]);
+        session([
+            LoginOtp::SESSION_PENDING => true,
+            'login_otp_notice'        => true, // lets the OTP page confirm the password step once
+        ]);
 
         $this->otp->send($event->user);
     }

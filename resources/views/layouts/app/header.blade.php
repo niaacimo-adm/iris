@@ -79,6 +79,8 @@
 
         {{ $slot }}
 
+        <x-auth-feedback :show-errors="false" />
+
         @persist('toast')
             <flux:toast.group>
                 <flux:toast />

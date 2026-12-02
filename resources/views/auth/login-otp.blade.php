@@ -7,26 +7,25 @@
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <form method="POST" action="{{ route('login.otp.verify') }}" class="flex flex-col gap-6">
+        <form method="POST" action="{{ route('login.otp.verify') }}" class="flex flex-col gap-6" data-auth-form data-loading-text="{{ __('Verifying…') }}">
             @csrf
 
             <div class="flex justify-center">
                 <flux:otp name="code" length="6" label="Verification code" label:sr-only autofocus />
             </div>
 
-            @error('code')
-                <flux:text class="text-center !text-red-600">{{ $message }}</flux:text>
-            @enderror
+            {{-- client-side validation only (empty / not 6 digits); server errors are shown by the Flux OTP field above --}}
+            <div data-error-for="code" data-digits="6" class="auth-field-error text-center" role="alert"></div>
 
-            <flux:button variant="primary" type="submit" class="w-full" data-test="login-otp-button">
+            <flux:button variant="primary" type="submit" class="w-full" data-test="login-otp-button" data-auth-submit>
                 {{ __('Verify and continue') }}
             </flux:button>
         </form>
 
         <div class="flex items-center justify-between text-sm">
-            <form method="POST" action="{{ route('login.otp.resend') }}">
+            <form method="POST" action="{{ route('login.otp.resend') }}" data-auth-form data-loading-text="{{ __('Sending…') }}">
                 @csrf
-                <flux:button variant="ghost" size="sm" type="submit">{{ __('Resend code') }}</flux:button>
+                <flux:button variant="ghost" size="sm" type="submit" data-auth-submit :data-cooldown="$resendIn ?? 0">{{ __('Resend code') }}</flux:button>
             </form>
 
             <form method="POST" action="{{ route('logout') }}">

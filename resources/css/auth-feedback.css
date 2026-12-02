@@ -1,0 +1,67 @@
+/* Sign-in feedback: inline field errors, loading button, shake on invalid. See js/auth-feedback.js */
+
+.auth-field-error {
+    display: none;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: #dc2626;
+}
+
+.auth-field-error--show {
+    display: block;
+}
+
+.dark .auth-field-error {
+    color: #f87171;
+}
+
+.auth-shake {
+    animation: auth-shake 0.35s ease-in-out;
+}
+
+@keyframes auth-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+}
+
+/* Flux marks the control with data-invalid; make the red border visible for our client-side errors too */
+input[data-flux-control][data-invalid] {
+    border-color: #dc2626;
+}
+
+/* Button while waiting for the server */
+.auth-btn-loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: progress;
+    opacity: 0.85;
+}
+
+.auth-spinner {
+    width: 1rem;
+    height: 1rem;
+    animation: auth-spin 0.8s linear infinite;
+}
+
+@keyframes auth-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Inputs are readonly (not disabled) while submitting so their values still post */
+form[aria-busy='true'] input[readonly] {
+    opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-shake,
+    .auth-spinner {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+    }
+}

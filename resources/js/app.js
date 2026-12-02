@@ -8,3 +8,5 @@ import './ia-lipa';
 import './ia-archive';
 import './ia-deletion';
 import './ia-reports';
+import './auth-feedback';
+import './calendar';

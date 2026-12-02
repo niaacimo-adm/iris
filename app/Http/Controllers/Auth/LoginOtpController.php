@@ -20,8 +20,14 @@ class LoginOtpController extends Controller
             return redirect()->intended(route('dashboard', absolute: false));
         }
 
+        // First visit right after the password was accepted: confirm that step worked.
+        if ($request->session()->pull('login_otp_notice')) {
+            session()->now('success', __('Password accepted. We emailed you a 6-digit code.'));
+        }
+
         return view('auth.login-otp', [
             'maskedEmail' => $this->mask($request->user()->email),
+            'resendIn'    => $this->otp->resendIn($request->user()),
         ]);
     }
 
@@ -44,7 +50,8 @@ class LoginOtpController extends Controller
         $request->session()->forget(LoginOtp::SESSION_PENDING);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('dashboard', absolute: false))
+            ->with('success', __('Welcome back, :name!', ['name' => $user->first_name ?: $user->email]));
     }
 
     public function resend(Request $request): RedirectResponse
@@ -57,7 +64,7 @@ class LoginOtpController extends Controller
 
         $this->otp->send($request->user());
 
-        return back()->with('status', __('A new code was sent to your email.'));
+        return back()->with('success', __('A new code was sent to your email.'));
     }
 
     private function mask(string $email): string

@@ -26,7 +26,7 @@
         .dark .iamap-msg { background: rgb(24 24 27 / 0.85); color: #e4e4e7; }
     </style>
 
-    <div id="ia-page" class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4">
+    <div id="ia-page" class="flex w-full flex-1 flex-col gap-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <flux:heading size="xl">{{ __('IA service area map') }}</flux:heading>

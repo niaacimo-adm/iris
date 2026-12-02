@@ -28,7 +28,7 @@ class LoginOtp
             'attempts' => 0,
         ], now()->addMinutes(self::TTL_MINUTES));
 
-        Cache::put($this->key($user, 'sent'), true, now()->addSeconds(self::RESEND_SECONDS));
+        Cache::put($this->key($user, 'sent'), now()->timestamp, now()->addSeconds(self::RESEND_SECONDS));
 
         // count the codes sent this hour (resending does not give unlimited guesses)
         $sentKey = $this->key($user, 'sent_count');
@@ -42,6 +42,14 @@ class LoginOtp
     {
         return ! Cache::has($this->key($user, 'sent'))
             && (int) Cache::get($this->key($user, 'sent_count'), 0) < self::MAX_RESENDS;
+    }
+
+    /** Seconds until "Resend code" is allowed again (0 = now). */
+    public function resendIn(User $user): int
+    {
+        $sentAt = Cache::get($this->key($user, 'sent'));
+
+        return is_int($sentAt) ? max(0, self::RESEND_SECONDS - (now()->timestamp - $sentAt)) : 0;
     }
 
     /** Returns true on success; false if wrong, expired or locked out. */

@@ -23,6 +23,9 @@
             </div>
         </div>
 
+        {{-- field errors are already inline, so no error toast here; success/info toasts only --}}
+        <x-auth-feedback :show-errors="false" />
+
         @persist('toast')
             <flux:toast.group>
                 <flux:toast />

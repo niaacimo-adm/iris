@@ -25,6 +25,11 @@
                             {{ __('Reports') }}
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->hasPermission('calendar.view'))
+                        <flux:sidebar.item icon="calendar-days" :href="route('calendar.index')" :current="request()->routeIs('calendar.*')" wire:navigate>
+                            {{ __('Calendar') }}
+                        </flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->hasPermission('ia.view'))
                         <flux:sidebar.item icon="globe-asia-australia" :href="route('ia-map.index')" :current="request()->routeIs('ia-map.*')">
                             {{ __('Map') }}
@@ -72,8 +77,10 @@
 
             <flux:spacer />
 
-            <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
+
+        {{-- Desktop header (search, office scope, notifications, theme, user menu) --}}
+        <x-app-header :title="$title ?? null" />
 
         <!-- Mobile User Menu -->
         <flux:header class="lg:hidden">
@@ -131,6 +138,9 @@
         </flux:header>
 
         {{ $slot }}
+
+        {{-- welcome toast after login; page forms keep their own error handling --}}
+        <x-auth-feedback :show-errors="false" />
 
         @persist('toast')
             <flux:toast.group>

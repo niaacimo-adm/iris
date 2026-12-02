@@ -246,3 +246,24 @@ a.ia-stat:hover { border-color: #16a34a; }
 .cis-view-table th { background: rgb(244 244 245); font-weight: 600; }
 .dark .cis-view-table th { background: rgb(255 255 255 / 0.06); }
 .cis-view-table .right { text-align: end; }
+
+/* ---- CIS Profile header (progress) ---- */
+.cis-head-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.cis-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.cis-status { border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.75rem; font-weight: 600; background: rgb(244 244 245); color: rgb(63 63 70); }
+.cis-status.is-done { background: rgb(22 163 74 / 0.12); color: #166534; }
+.cis-status.is-partial { background: rgb(245 158 11 / 0.15); color: #92400e; }
+.dark .cis-status { background: rgb(255 255 255 / 0.1); color: rgb(228 228 231); }
+.dark .cis-status.is-done { color: #86efac; }
+.dark .cis-status.is-partial { color: #fcd34d; }
+.cis-progress { margin-top: 1rem; height: 0.45rem; border-radius: 999px; background: rgb(228 228 231); overflow: hidden; }
+.dark .cis-progress { background: rgb(255 255 255 / 0.12); }
+.cis-progress > span { display: block; height: 100%; border-radius: 999px; background: #16a34a; transition: width 0.3s; }
+.cis-progress-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; font-size: 0.75rem; color: rgb(113 113 122); }
+.cis-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+button.cis-chip { cursor: pointer; justify-content: space-between; gap: 0.6rem; }
+button.cis-chip:hover { filter: brightness(0.97); }
+button.cis-chip:focus-visible { outline: 2px solid #16a34a; outline-offset: 2px; }
+.cis-chip.is-partial { border-color: rgb(245 158 11 / 0.5); background: rgb(245 158 11 / 0.08); color: #92400e; }
+.dark .cis-chip.is-partial { color: #fcd34d; }
+.cis-chip-count { font-size: 0.72rem; font-weight: 600; opacity: 0.75; }

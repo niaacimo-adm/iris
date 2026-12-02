@@ -8,7 +8,7 @@
          data-status="{{ session('status') }}"
          data-error="{{ session('error') }}"
          data-errors="{{ json_encode($errors->all()) }}"
-         class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6">
+         class="flex w-full flex-1 flex-col gap-6">
 
         <div>
             <flux:heading size="xl">{{ __('Reports') }}</flux:heading>

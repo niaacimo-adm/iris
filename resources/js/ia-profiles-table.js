@@ -162,6 +162,23 @@ function initIaTable() {
         toast('error', 'Could not load IA profiles. Please refresh the page.');
     });
 
+    // Arriving from the header search (?search=term): filter the table and show the term in its search box
+    const headerSearch = new URLSearchParams(window.location.search).get('search');
+
+    if (headerSearch) {
+        try {
+            iaTable.search(headerSearch).draw();
+
+            const box = el.closest('.dt-container, .dataTables_wrapper')?.querySelector('.dt-search input, .dataTables_filter input');
+
+            if (box) {
+                box.value = headerSearch;
+            }
+        } catch (error) {
+            console.warn('Header search could not be applied', error); // never block the filters below
+        }
+    }
+
     // Dropdown filters (exact match on the column text)
     const applyFilter = (id, columnIndex) => {
         document.getElementById(id)?.addEventListener('change', (event) => {

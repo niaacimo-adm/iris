@@ -138,6 +138,38 @@ class CisProfileData
         ];
     }
 
+    /** Items of the form that count towards "how complete is it", per section. */
+    public const PROGRESS = [
+        'General' => ['barangays', 'municipalities', 'water_source', 'permit_no', 'permit_date', 'watershed_km2', 'irrigated_wet_ha', 'irrigated_dry_ha'],
+        'Physical' => ['works', 'irrigation_type', 'diversion_units', 'canals', 'drainage', 'access_road'],
+        'Institutional' => ['potential_members', 'bods', 'moa', 'turnover', 'trainings', 'meet_ga', 'meet_board', 'meet_sectoral'],
+        'Financial' => ['loans', 'coll_as_of', 'coll_current_c', 'coll_principal_c', 'coll_surcharge_c'],
+        'Operation & maintenance' => ['wet_months', 'dry_months', 'dist_wet', 'dist_dry', 'maint_daily', 'maint_monthly', 'maint_seasonal', 'cropping', 'policies', 'conflicts', 'problems'],
+    ];
+
+    /**
+     * Per section: how many of its items are filled. A section is complete when all are.
+     *
+     * @return array{sections: array<string,array{filled:int,total:int}>, complete:int, percent:int}
+     */
+    public static function progress(?IaCisProfile $c): array
+    {
+        $sections = [];
+        $filled = 0;
+        $total = 0;
+        $complete = 0;
+
+        foreach (self::PROGRESS as $label => $fields) {
+            $n = $c && $c->exists ? collect($fields)->filter(fn ($f) => filled($c->{$f}))->count() : 0;
+            $sections[$label] = ['filled' => $n, 'total' => count($fields)];
+            $filled += $n;
+            $total += count($fields);
+            $complete += $n === count($fields) ? 1 : 0;
+        }
+
+        return ['sections' => $sections, 'complete' => $complete, 'percent' => $total ? (int) round($filled / $total * 100) : 0];
+    }
+
     /** 12345.6 -> "12,345.60". Anything that is not a number is returned as typed. */
     public static function money(mixed $v): string
     {
